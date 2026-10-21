@@ -1,4 +1,4 @@
-const { configureManifest, accessibilityXml } = require('../plugins/withAntiScatAndroid');
+const { configureManifest, configureAppBuildGradle, accessibilityXml } = require('../plugins/withAntiScatAndroid');
 test('Android configuration is idempotent and keeps existing application entries', () => {
   const manifest = { application: [{ $: { 'android:name': '.MainApplication' }, service: [{ $: { 'android:name': 'UnrelatedService' } }] }] };
   configureManifest(manifest);
@@ -22,4 +22,11 @@ test('Android configuration creates a fresh service array', () => {
   const manifest = { application: [{ $: { 'android:name': '.MainApplication' } }] };
   configureManifest(manifest);
   expect(manifest.application[0].service).toHaveLength(2);
+});
+
+test('configureAppBuildGradle injects debuggableVariants = [] into react block', () => {
+  const input = 'react {\n    entryFile = file("...")\n}';
+  const output = configureAppBuildGradle(input);
+  expect(output).toContain('debuggableVariants = []');
+  expect(configureAppBuildGradle(output)).toBe(output); // idempotent
 });

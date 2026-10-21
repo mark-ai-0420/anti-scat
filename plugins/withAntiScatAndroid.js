@@ -1,4 +1,4 @@
-const { withAndroidManifest, withDangerousMod, AndroidConfig } = require('@expo/config-plugins');
+const { withAndroidManifest, withDangerousMod, withAppBuildGradle, AndroidConfig } = require('@expo/config-plugins');
 const fs = require('fs/promises');
 const path = require('path');
 
@@ -39,8 +39,19 @@ function configureManifest(manifest) {
   return manifest;
 }
 
+function configureAppBuildGradle(contents) {
+  if (!contents.includes('debuggableVariants = []')) {
+    return contents.replace(/react\s*\{/, 'react {\n    debuggableVariants = []');
+  }
+  return contents;
+}
+
 function withAntiScatAndroid(config) {
   config = withAndroidManifest(config, result => { configureManifest(result.modResults.manifest); return result; });
+  config = withAppBuildGradle(config, result => {
+    result.modResults.contents = configureAppBuildGradle(result.modResults.contents);
+    return result;
+  });
   return withDangerousMod(config, ['android', async result => {
     const res = path.join(result.modRequest.platformProjectRoot, 'app/src/main/res');
     await fs.mkdir(path.join(res, 'xml'), { recursive: true });
@@ -52,4 +63,5 @@ function withAntiScatAndroid(config) {
 }
 module.exports = withAntiScatAndroid;
 module.exports.configureManifest = configureManifest;
+module.exports.configureAppBuildGradle = configureAppBuildGradle;
 module.exports.accessibilityXml = accessibilityXml;
