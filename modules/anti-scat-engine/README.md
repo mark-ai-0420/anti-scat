@@ -1,0 +1,13 @@
+# Native engine
+
+Android custom development/release builds provide protection. Expo Go, web and the iOS stub report protection unavailable; URL simulation remains functional. Enable Android VPN permission and voluntarily enable the Accessibility service in system Settings.
+
+The VPN routes only its virtual IPv4/IPv6 UDP DNS addresses and a finite list of encrypted DNS resolver IPs. It returns NXDOMAIN for blocked domains, validates and forwards allowed DNS queries through protected UDP sockets to Cloudflare then Google, and returns SERVFAIL if both fail. General IP traffic stays on its existing network. TCP DNS, DNS carried through other resolvers, unknown DoH endpoints, hardcoded gambling IPs, cached DNS and browser Private DNS can bypass this DNS-only implementation. Known DoH endpoint routes drop all traffic to those IPs. This is a local DNS filter, not a general VPN tunnel.
+
+Accessibility reads known browser address-bar IDs and explicit clickable HTTP(S) URLs in supported social apps. It attempts Back navigation; app UI changes, inaccessible WebViews, localization, and Android restrictions limit coverage. It cannot inspect hidden redirects or guarantee uninstall/force-stop prevention. The optional Settings guard intervenes only on screens identifying Anti-Scat and a dangerous action; Android permission revocation, system VPN controls, reboot, safe mode, and OS service shutdown remain available. A commitment lock is an app-level friction mechanism, not device administration.
+
+Rules and commitment are persisted natively. During a lock the bridge rejects stop requests, replacement commitments without the correct PIN, and rule edits. PINs are salted PBKDF2 verifiers, never returned to JavaScript; expired cooldowns unlock naturally. The foreground notification reports actual interface state; startup resolves true only after interface establishment. Services do not auto-start on boot.
+
+Block events contain domains (never URL paths/query strings), are emitted live and stored in a capped 200-event pending buffer. `drainBlockEvents` acknowledges the buffer; callers deduplicate event IDs. More than 200 background events between drains are intentionally dropped. The app keeps its own bounded local history.
+
+Native JVM tests live in `android/src/test` and run after Expo prebuild with `./gradlew :anti-scat-engine:testDebugUnitTest` (verify the generated autolinked project name). They test malformed/truncated packets, IPv4/IPv6 response headers/checksums, upstream response identity, suffix boundary checks and redirect matching. Android SDK/JDK are required. Physical-device validation of VPN consent, foreground service, DNS pass/block, accessibility UI and lock persistence remains required.

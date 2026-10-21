@@ -1,0 +1,39 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm test -- --coverage
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform android --no-install
+        env:
+          CI: '1'
+      # Expo's generated release build uses the development signing key. Use EAS
+      # with private production credentials for a distribution-signed release.
+      - run: |
+          chmod +x gradlew
+          ./gradlew :anti-scat-engine:testDebugUnitTest assembleRelease --no-daemon
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anti-scat-test-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

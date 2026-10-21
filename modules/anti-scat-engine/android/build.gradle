@@ -1,0 +1,20 @@
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+
+// Expo SDK 52 local modules use the core Gradle helpers (not the newer Expo module plugin).
+def expoModulesCorePlugin = new File(project(':expo-modules-core').projectDir.absolutePath, 'ExpoModulesCorePlugin.gradle')
+apply from: expoModulesCorePlugin
+applyKotlinExpoModulesCorePlugin()
+useCoreDependencies()
+useDefaultAndroidSdkVersions()
+
+group = 'expo.modules.antiscatengine'
+version = '1.0.0'
+android {
+  namespace 'expo.modules.antiscatengine'
+  defaultConfig { versionCode 1; versionName '1.0.0' }
+}
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20240303'
+}
